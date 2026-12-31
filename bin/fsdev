@@ -28,6 +28,7 @@ $app->addCommands([
     new PluginsEnableAll(),
     new PluginsDisableAll(),
     new ScaffoldCommand(),
+    ...\Elguitarraverde\Fsdev\Command\PluginCommand::commands(),
 ]);
 
 $app->run();
