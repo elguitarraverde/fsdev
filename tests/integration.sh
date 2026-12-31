@@ -21,6 +21,7 @@ state() {
     ' "$@"
 }
 cli app:reconstruir
+test -d Dinamic
 cli cache:clear
 cli plugins:enable
 state Probe 1
