@@ -20,14 +20,25 @@ class PluginsDisableAll extends Command
 
         $io = new SymfonyStyle($input, $output);
 
-        (new DataBase())->connect();
+        if (!(new DataBase())->connect()) {
+            $io->error('No se pudo conectar a la base de datos.');
+            return Command::FAILURE;
+        }
 
         $plugins = Plugins::list();
 
-        foreach ($plugins as $plugin){
-            if(true === $plugin->enabled){
-                Plugins::disable($plugin->name);
+        $failed = [];
+        foreach ($plugins as $plugin) {
+            if (!$plugin->enabled) {
+                continue;
             }
+            if (!Plugins::disable($plugin->name)) {
+                $failed[] = $plugin->name;
+            }
+        }
+        if ($failed) {
+            $io->error('No se pudo cambiar el estado de: ' . implode(', ', $failed));
+            return Command::FAILURE;
         }
 
         $io->success('Plugins correctamente desactivados.');
