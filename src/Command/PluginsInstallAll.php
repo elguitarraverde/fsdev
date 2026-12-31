@@ -31,7 +31,13 @@ class PluginsInstallAll extends Command
 
         // Obtenemos el listado de Plugins
         $urlPluginInfoList = 'https://facturascripts.com/PluginInfoList';
-        $pluginInfoList = json_decode(file_get_contents($urlPluginInfoList), true);
+        $catalog = @file_get_contents($urlPluginInfoList);
+        $pluginInfoList = $catalog === false ? null : json_decode($catalog, true);
+        if (!is_array($pluginInfoList) || !$pluginInfoList) {
+            $io->error('No se pudo cargar el catálogo de plugins.');
+            return Command::FAILURE;
+        }
+        $failed = false;
 
         // Plugins excluidos(patrocinadores)
         $excludedPlugins = [
@@ -67,14 +73,13 @@ class PluginsInstallAll extends Command
 
                     $urlDownloadPlugin = "https://facturascripts.com/DownloadBuild/" . $pluginInfo['idplugin'] . "/stable";
 
-                    if (file_put_contents($pathPluginZipFile, @file_get_contents($urlDownloadPlugin)) > 0) {
-                        if (true === Plugins::add($pathPluginZipFile)) {
-                            $io->info('Plugin ' . $pluginInfo['name'] . ', instalado correctamente.');
-                        } else {
-                            $io->error('Ha fallado la descarga del plugin ' . $pluginInfo['name'] . '.');
-                        }
+                    $zip = @file_get_contents($urlDownloadPlugin);
+                    if (!$zip || file_put_contents($pathPluginZipFile, $zip) !== strlen($zip)
+                        || !Plugins::add($pathPluginZipFile)) {
+                        $failed = true;
+                        $io->error('No se pudo instalar ' . $pluginInfo['name']);
                     } else {
-                        $io->error('Ha fallado la descarga del plugin ' . $pluginInfo['name'] . '.');
+                        $io->info('Plugin instalado: ' . $pluginInfo['name']);
                     }
                 }
             }
@@ -86,7 +91,10 @@ class PluginsInstallAll extends Command
 
         Plugins::deploy();
 
-        $io->success('Intalación de Plugins completada.');
+        if ($failed) {
+            return Command::FAILURE;
+        }
+        $io->success('Instalación de Plugins completada.');
 
         return Command::SUCCESS;
     }

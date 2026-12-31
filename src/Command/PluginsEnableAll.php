@@ -30,7 +30,10 @@ class PluginsEnableAll extends Command
         
         $io = new SymfonyStyle($input, $output);
 
-        (new DataBase())->connect();
+        if (!(new DataBase())->connect()) {
+            $io->error('No se pudo conectar a la base de datos.');
+            return Command::FAILURE;
+        }
 
         $plugins = Plugins::list();
 
@@ -45,10 +48,18 @@ class PluginsEnableAll extends Command
             'SBadmin',
         ];
 
-        foreach ($plugins as $plugin){
-            if(false === in_array($plugin->name, $excludedPlugins)){
-                Plugins::enable($plugin->name);
+        $failed = [];
+        foreach ($plugins as $plugin) {
+            if (in_array($plugin->name, $excludedPlugins, true)) {
+                continue;
             }
+            if (!Plugins::enable($plugin->name)) {
+                $failed[] = $plugin->name;
+            }
+        }
+        if ($failed) {
+            $io->error('No se pudo cambiar el estado de: ' . implode(', ', $failed));
+            return Command::FAILURE;
         }
 
         $io->success('Plugins correctamente activados.');

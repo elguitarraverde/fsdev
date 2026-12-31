@@ -38,7 +38,10 @@ class DataBaseWipeCommand extends Command
         require_once $input->getOption('configuracion');
 
         $database = new DataBase();
-        $database->connect();
+        if (!$database->connect()) {
+            $io->error('No se pudo conectar.');
+            return Command::FAILURE;
+        }
         $tables = $database->getTables();
 
         if (count($tables) > 0) {
@@ -61,6 +64,7 @@ class DataBaseWipeCommand extends Command
                 $io->success('Todas las tablas se han borrado correctamente.');
             }else{
                 $io->error('Error al borrar las tablas.');
+                return Command::FAILURE;
             }
         }else{
             $io->info('No existen tablas para borrar. Base de datos vacía.');
