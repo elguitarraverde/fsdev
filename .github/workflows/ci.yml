@@ -1,0 +1,37 @@
+name: FacturaScripts
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.3']
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_DATABASE: facturascripts
+          MARIADB_ROOT_PASSWORD: toor
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/checkout@v6
+        with:
+          repository: NeoRazorX/facturascripts
+          ref: v2026.85
+          path: app
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: bcmath, curl, dom, gd, mbstring, mysqli, pgsql, zip
+          coverage: none
+      - run: |
+          php -l bin/fsdev
+          find src tests -type f -name '*.php' -print0 | xargs -0 -r -n1 php -l
+          cd app
+          composer config repositories.fsdev path ..
+          composer require --dev elguitarraverde/fsdev:1.3.0 --no-interaction --no-plugins --no-scripts
+          bash ../tests/integration.sh
